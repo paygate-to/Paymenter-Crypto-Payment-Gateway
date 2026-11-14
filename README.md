@@ -34,6 +34,7 @@ Accept Bitcoin, Ethereum, USDT, USDC, Solana, Litecoin, Monero, Zcash and more o
 1. **Prepare your wallets**, one per network:
    - **EVM**: one `0x` address for ETH, USDT and USDC on Ethereum, BNB Chain, Polygon, Arbitrum, Base, Optimism and Avalanche.
    - **Bitcoin, Litecoin, Bitcoin Cash, Dogecoin, Solana, Tron (TRX and USDT TRC20), Monero, Zcash and TON**.
+   - **XRP Ledger**: `r…`, `r…?dt=TAG` with a destination tag, or an X-address.
 
    Use wallets only you control: Trust Wallet, Exodus, Phantom, Cake Wallet, or a hardware wallet. **Never use exchange deposit addresses.**
 2. **Download** [Paymenter-Crypto-Payment-Gateway-main.zip](https://github.com/paygate-to/Paymenter-Crypto-Payment-Gateway/archive/refs/heads/main.zip). Keep it zipped.

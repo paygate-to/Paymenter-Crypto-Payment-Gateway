@@ -24,14 +24,14 @@ use Illuminate\Support\Facades\Route;
 #[ExtensionMeta(
     name: 'PayGate.to Crypto Payments',
     description: 'Bitcoin, USDT, USDC, Solana, Monero and more with instant payouts to your own wallets. No KYC.',
-    version: '1.0.0',
+    version: '1.0.1',
     author: 'PayGate.to',
     url: 'https://paygate.to/crypto-payment-gateway-no-kyc-instant-payouts/paymenter/',
     icon: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzAiIGZpbGw9IiNmNzkzMWEiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNNDMuNiAyOC4xYy42LTQtMi40LTYuMS02LjYtNy41bDEuNC01LjUtMy4zLS44LTEuMyA1LjQtMi43LS42IDEuMy01LjQtMy4zLS44LTEuNCA1LjUtMi4xLS41LTQuNi0xLjEtLjkgMy41czIuNC42IDIuNC42YzEuMy4zIDEuNiAxLjIgMS41IDEuOWwtMy43IDE1Yy0uMi40LS42IDEtMS41LjggMCAwLTIuNC0uNi0yLjQtLjZsLTEuNiAzLjggNC4zIDEuMSAyLjQuNi0xLjQgNS42IDMuMy44IDEuNC01LjUgMi43LjctMS40IDUuNSAzLjMuOCAxLjQtNS42YzUuNyAxLjEgMTAgLjYgMTEuOC00LjUgMS41LTQuMS0uMS02LjUtMy04LjEgMi4yLS41IDMuOC0xLjkgNC4zLTQuOXptLTcuNiAxMC43Yy0xIDQuMS04IDEuOS0xMC4yIDEuM2wxLjgtNy4zYzIuMy42IDkuNSAxLjcgOC40IDZ6bTEtMTAuOGMtLjkgMy44LTYuNyAxLjktOC42IDEuNGwxLjYtNi42YzEuOS41IDggMS40IDcgNS4yeiIvPjwvc3ZnPg=='
 )]
 class PayGateCrypto extends Gateway
 {
-    public const MODULE_VERSION = '1.0.0';
+    public const MODULE_VERSION = '1.0.1';
     private const NAME = 'PayGateCrypto';
     private const CALLBACK_ROUTE = 'extensions.gateways.paygatecrypto.callback';
 
@@ -47,6 +47,7 @@ class PayGateCrypto extends Gateway
         'xmr' => 'Monero wallet',
         'zec' => 'Zcash wallet',
         'ton' => 'TON wallet',
+        'xrp' => 'XRP Ledger wallet: r…, r…?dt=TAG with a destination tag, or an X-address',
     ];
 
     public function boot()
@@ -441,7 +442,7 @@ class PayGateCrypto extends Gateway
         if (!is_array($shares)) {
             return false;
         }
-        $ours = array_map(static fn ($w) => strtolower(trim((string) $w)), array_filter($wallets, static fn ($w) => trim((string) $w) !== ''));
+        $ours = array_map(static fn ($w) => strtolower(self::xrpPayoutForm((string) $w)), array_filter($wallets, static fn ($w) => trim((string) $w) !== ''));
         $share = 0.0;
         foreach ($shares as $address => $value) {
             if (in_array(strtolower(trim((string) $address)), $ours, true) && is_numeric($value)) {
@@ -450,6 +451,70 @@ class PayGateCrypto extends Gateway
         }
 
         return $share >= 0.9;
+    }
+
+    /**
+     * PayGate.to reports an XRP payout in address_out as "r…?dt=TAG" ("r…" without a tag), also
+     * when the wallet was given as an X-address. Turns a mainnet X-address into that form; any
+     * other value is returned trimmed and unchanged.
+     */
+    private static function xrpPayoutForm($address) {
+        $address = trim((string) $address);
+        if (strlen($address) < 40 || strlen($address) > 50 || 'X' !== $address[0]) {
+            return $address;
+        }
+        $bytes = self::xrpBase58($address, false);
+        if (null === $bytes || 35 !== strlen($bytes)) {
+            return $address;
+        }
+        $payload = substr($bytes, 0, 31);
+        if (! hash_equals(substr(hash('sha256', hash('sha256', $payload, true), true), 0, 4), substr($bytes, 31)) || "\x05\x44" !== substr($payload, 0, 2)) {
+            return $address;
+        }
+        $flag = ord($payload[22]);
+        $tag  = substr($payload, 23, 8);
+        if (0 === $flag && str_repeat("\0", 8) === $tag) {
+            $suffix = '';
+        } elseif (1 === $flag && str_repeat("\0", 4) === substr($tag, 4)) {
+            $unpacked = unpack('V', substr($tag, 0, 4));
+            $suffix   = '?dt=' . $unpacked[1];
+        } else {
+            return $address;
+        }
+        $versioned = "\0" . substr($payload, 2, 20);
+
+        return self::xrpBase58($versioned . substr(hash('sha256', hash('sha256', $versioned, true), true), 0, 4), true) . $suffix;
+    }
+
+    /** XRP Ledger base58: encode bytes ($encode true) or decode text (null if invalid). */
+    private static function xrpBase58($value, $encode) {
+        $alphabet = 'rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz';
+        $digits   = array();
+        $length   = strlen($value);
+        $from     = $encode ? 256 : 58;
+        $to       = $encode ? 58 : 256;
+        for ($i = 0; $i < $length; $i++) {
+            $carry = $encode ? ord($value[$i]) : strpos($alphabet, $value[$i]);
+            if (false === $carry) {
+                return null;
+            }
+            foreach ($digits as $j => $digit) {
+                $carry       += $digit * $from;
+                $digits[$j] = $carry % $to;
+                $carry        = intdiv($carry, $to);
+            }
+            while ($carry > 0) {
+                $digits[] = $carry % $to;
+                $carry    = intdiv($carry, $to);
+            }
+        }
+        $zeros = strspn($value, $encode ? "\0" : $alphabet[0]);
+        $out   = str_repeat($encode ? $alphabet[0] : "\0", $zeros);
+        for ($i = count($digits) - 1; $i >= 0; $i--) {
+            $out .= $encode ? $alphabet[$digits[$i]] : chr($digits[$i]);
+        }
+
+        return $out;
     }
 
     /** True if this incoming blockchain transaction was already recorded for the invoice. */
