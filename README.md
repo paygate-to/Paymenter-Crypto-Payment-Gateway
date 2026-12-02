@@ -16,7 +16,7 @@ Accept Bitcoin, Ethereum, USDT, USDC, Solana, Litecoin, Monero, Zcash and more o
   - every callback URL is signed with your `APP_KEY`;
   - only confirmed payments are credited, and repeated or simultaneous confirmations are credited once;
   - the payout must go to your wallets, and the amount is priced in the coin the client chose and checked before the invoice is paid.
-- Works with your own checkout domain and a free dedicated API endpoint ([custom domain guide](https://paygate.to/white-label-api-custom-domain-guide/)).
+- Requires your own checkout domain and a free dedicated API endpoint ([custom domain guide](https://paygate.to/white-label-api-custom-domain-guide/)). The shared api.paygate.to and checkout.paygate.to no longer accept store payments.
 - Fees: **1% + blockchain fees**.
 
 📘 **Step-by-step guide:** [https://paygate.to/crypto-payment-gateway-no-kyc-instant-payouts/paymenter/](https://paygate.to/crypto-payment-gateway-no-kyc-instant-payouts/paymenter/)
@@ -61,8 +61,9 @@ Accept Bitcoin, Ethereum, USDT, USDC, Solana, Litecoin, Monero, Zcash and more o
    | Network wallets | Your wallet for each network you accept. Leave a network empty to not accept it. |
    | The customer pays the network fee | Tick to add the estimated blockchain fee to the amount the client sends. |
    | Underpayment tolerance | Payments within this margin pay the invoice. Default 2%. |
-   | Dedicated API endpoint | Optional: your free endpoint, e.g. `api-yourshop-1a2b3c.paygate.to` |
-   | Checkout domain, colour | Optional white-label settings for the hosted page |
+   | Dedicated API endpoint | Required: your free endpoint, e.g. `api-yourshop-1a2b3c4d5e6f7a8b9c0d1e2f.paygate.to`, or your own API domain |
+   | Checkout domain | Required: your own checkout domain, e.g. `checkout.yourdomain.com` |
+   | Colour | Optional white-label setting for the hosted page |
 
    Click **Create**.
 5. **Test with an invoice.** The client opens the invoice, clicks **Pay**, chooses the crypto method, clicks **Pay Now** and picks a coin on the hosted page. When the payment is confirmed on the blockchain, the crypto is forwarded to your wallet and the invoice is marked **Paid**.

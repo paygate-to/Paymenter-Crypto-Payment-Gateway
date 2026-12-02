@@ -87,17 +87,17 @@ class PayGateCrypto extends Gateway
             ],
             [
                 'name' => 'api_domain',
-                'label' => 'Dedicated API endpoint (optional)',
+                'label' => 'Dedicated API endpoint',
                 'type' => 'text',
-                'description' => 'Your free DDoS-protected endpoint, for example api-yourshop-1a2b3c.paygate.to. Empty = api.paygate.to.',
-                'required' => false,
+                'description' => 'Required. Your free DDoS-protected endpoint from https://paygate.to/white-label-api-custom-domain-guide/#dedicated-endpoint, for example api-yourshop-1a2b3c4d5e6f7a8b9c0d1e2f.paygate.to, or your own API domain. The shared api.paygate.to is no longer accepted.',
+                'required' => true,
             ],
             [
                 'name' => 'checkout_domain',
-                'label' => 'Checkout domain (optional)',
+                'label' => 'Checkout domain',
                 'type' => 'text',
-                'description' => 'Your white-label checkout domain. Empty = checkout.paygate.to.',
-                'required' => false,
+                'description' => 'Required. Your own white-label checkout domain, for example checkout.yourdomain.com (custom domain guide: https://paygate.to/white-label-api-custom-domain-guide/). PayGate addresses such as checkout.paygate.to are no longer accepted.',
+                'required' => true,
             ],
             [
                 'name' => 'theme',
@@ -123,6 +123,9 @@ class PayGateCrypto extends Gateway
         }
         if ($payload === [] || $total <= 0) {
             throw new \App\Exceptions\DisplayException(__('This payment method is not available right now.'));
+        }
+        if ($this->pgApiHost() === '' || $this->pgCheckoutHost() === '') {
+            throw new \App\Exceptions\DisplayException(__('This payment method is not set up yet. Please choose another payment method or contact us.'));
         }
         $payload['fiat_amount'] = round((float) $total, 2);
         $payload['fiat_currency'] = strtoupper((string) $invoice->currency_code);
@@ -214,14 +217,31 @@ class PayGateCrypto extends Gateway
     // Shared PayGate.to helpers (identical in PayGateCard and PayGateCrypto)
     // ------------------------------------------------------------------
 
+    /**
+     * The API endpoint: a dedicated PayGate endpoint (api-….paygate.to) or your own API domain.
+     * The shared api.paygate.to no longer accepts store traffic: '' when not set up.
+     */
     private function pgApiHost(): string
     {
-        return self::pgHost((string) $this->config('api_domain'), 'api.paygate.to');
+        $host = self::pgHost((string) $this->config('api_domain'), '');
+        if (preg_match('/^api-(?:[a-z0-9]{1,34}-)?[0-9a-f]{24}\.paygate\.to$/', $host)) {
+            return $host;
+        }
+
+        return self::pgIsPayGateHost($host) ? '' : $host;
     }
 
+    /** Your own checkout domain; PayGate addresses such as checkout.paygate.to are not accepted. '' when not set up. */
     private function pgCheckoutHost(): string
     {
-        return self::pgHost((string) $this->config('checkout_domain'), 'checkout.paygate.to');
+        $host = self::pgHost((string) $this->config('checkout_domain'), '');
+
+        return self::pgIsPayGateHost($host) ? '' : $host;
+    }
+
+    private static function pgIsPayGateHost(string $host): bool
+    {
+        return $host === 'paygate.to' || $host === 'paygate.sbs' || (bool) preg_match('/\.paygate\.(to|sbs)$/', $host);
     }
 
     private static function pgHost(string $value, string $default): string
