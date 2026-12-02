@@ -24,14 +24,14 @@ use Illuminate\Support\Facades\Route;
 #[ExtensionMeta(
     name: 'PayGate.to Crypto Payments',
     description: 'Bitcoin, USDT, USDC, Solana, Monero and more with instant payouts to your own wallets. No KYC.',
-    version: '1.0.1',
+    version: '1.0.2',
     author: 'PayGate.to',
     url: 'https://paygate.to/crypto-payment-gateway-no-kyc-instant-payouts/paymenter/',
     icon: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzAiIGZpbGw9IiNmNzkzMWEiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNNDMuNiAyOC4xYy42LTQtMi40LTYuMS02LjYtNy41bDEuNC01LjUtMy4zLS44LTEuMyA1LjQtMi43LS42IDEuMy01LjQtMy4zLS44LTEuNCA1LjUtMi4xLS41LTQuNi0xLjEtLjkgMy41czIuNC42IDIuNC42YzEuMy4zIDEuNiAxLjIgMS41IDEuOWwtMy43IDE1Yy0uMi40LS42IDEtMS41LjggMCAwLTIuNC0uNi0yLjQtLjZsLTEuNiAzLjggNC4zIDEuMSAyLjQuNi0xLjQgNS42IDMuMy44IDEuNC01LjUgMi43LjctMS40IDUuNSAzLjMuOCAxLjQtNS42YzUuNyAxLjEgMTAgLjYgMTEuOC00LjUgMS41LTQuMS0uMS02LjUtMy04LjEgMi4yLS41IDMuOC0xLjkgNC4zLTQuOXptLTcuNiAxMC43Yy0xIDQuMS04IDEuOS0xMC4yIDEuM2wxLjgtNy4zYzIuMy42IDkuNSAxLjcgOC40IDZ6bTEtMTAuOGMtLjkgMy44LTYuNyAxLjktOC42IDEuNGwxLjYtNi42YzEuOS41IDggMS40IDcgNS4yeiIvPjwvc3ZnPg=='
 )]
 class PayGateCrypto extends Gateway
 {
-    public const MODULE_VERSION = '1.0.1';
+    public const MODULE_VERSION = '1.0.2';
     private const NAME = 'PayGateCrypto';
     private const CALLBACK_ROUTE = 'extensions.gateways.paygatecrypto.callback';
 
